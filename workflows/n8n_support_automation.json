@@ -1,0 +1,142 @@
+{
+  "name": "Support Ticket Auto-Triage",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Webhook - New Message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "path": "support-inbound",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "notes": "Receives a new message from Telegram bot / website chat widget / email-to-webhook gateway."
+    },
+    {
+      "id": "2",
+      "name": "Classify Intent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [460, 300],
+      "parameters": {
+        "url": "https://internal-api.example.com/classify",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "message", "value": "={{$json[\"body\"][\"text\"]}}" }
+          ]
+        }
+      },
+      "notes": "Calls the intent classifier (src/chatbot.py logic exposed as a small internal API) — returns {intent, confidence, response}."
+    },
+    {
+      "id": "3",
+      "name": "Confidence OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [680, 300],
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json[\"confidence\"]}}",
+              "operation": "smaller",
+              "value2": 0.2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4",
+      "name": "Route by Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [900, 380],
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{$json[\"intent\"]}}",
+        "rules": {
+          "rules": [
+            { "value2": "order_status", "output": 0 },
+            { "value2": "returns", "output": 1 },
+            { "value2": "refund", "output": 2 },
+            { "value2": "shipping", "output": 3 },
+            { "value2": "cancel_order", "output": 4 },
+            { "value2": "human_handoff", "output": 5 }
+          ]
+        }
+      },
+      "notes": "Branches to a templated auto-reply per intent, or straight to human escalation."
+    },
+    {
+      "id": "5",
+      "name": "Send Auto-Reply (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [1140, 260],
+      "parameters": {
+        "chatId": "={{$json[\"chat_id\"]}}",
+        "text": "={{$json[\"response\"]}}"
+      }
+    },
+    {
+      "id": "6",
+      "name": "Escalate to Human (Slack/Telegram Alert)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [900, 560],
+      "parameters": {
+        "channel": "#support-escalations",
+        "text": "=New unresolved ticket from {{$json[\"customer_name\"]}}: \"{{$json[\"message\"]}}\" (confidence {{$json[\"confidence\"]}})"
+      },
+      "notes": "Triggered when Confidence OK? is false, or intent = human_handoff."
+    },
+    {
+      "id": "7",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [1360, 380],
+      "parameters": {
+        "operation": "append",
+        "sheetId": "support_ticket_log",
+        "columns": ["timestamp", "message", "intent", "confidence", "escalated", "response"]
+      },
+      "notes": "Every ticket (auto-resolved or escalated) is logged for weekly deflection-rate reporting — same metric set as src/simulate_conversations.py."
+    }
+  ],
+  "connections": {
+    "Webhook - New Message": {
+      "main": [[{ "node": "Classify Intent", "type": "main", "index": 0 }]]
+    },
+    "Classify Intent": {
+      "main": [[{ "node": "Confidence OK?", "type": "main", "index": 0 }]]
+    },
+    "Confidence OK?": {
+      "main": [
+        [{ "node": "Route by Intent", "type": "main", "index": 0 }],
+        [{ "node": "Escalate to Human (Slack/Telegram Alert)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Route by Intent": {
+      "main": [
+        [{ "node": "Send Auto-Reply (Telegram)", "type": "main", "index": 0 }],
+        [{ "node": "Send Auto-Reply (Telegram)", "type": "main", "index": 0 }],
+        [{ "node": "Send Auto-Reply (Telegram)", "type": "main", "index": 0 }],
+        [{ "node": "Send Auto-Reply (Telegram)", "type": "main", "index": 0 }],
+        [{ "node": "Send Auto-Reply (Telegram)", "type": "main", "index": 0 }],
+        [{ "node": "Escalate to Human (Slack/Telegram Alert)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send Auto-Reply (Telegram)": {
+      "main": [[{ "node": "Log to Google Sheets", "type": "main", "index": 0 }]]
+    },
+    "Escalate to Human (Slack/Telegram Alert)": {
+      "main": [[{ "node": "Log to Google Sheets", "type": "main", "index": 0 }]]
+    }
+  }
+}

@@ -1,0 +1,2 @@
+total_tickets,intent_accuracy_pct,auto_handled,escalated_to_human,deflection_rate_pct,agent_minutes_saved
+20,80.0,14,6,70.0,84

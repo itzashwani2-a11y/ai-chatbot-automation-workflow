@@ -1,0 +1,21 @@
+message,true_intent,predicted_intent,confidence,escalated_to_human,correct
+hey can you tell me where my package is right now,order_status,greeting,0.707,False,False
+"still waiting on delivery, any news?",order_status,order_status,0.537,False,True
+order #4471 hasn't moved in 5 days,order_status,order_status,0.514,False,True
+"I'd like to send this jacket back, wrong size",returns,returns,1.0,False,True
+what's your return window,returns,returns,0.456,False,True
+"item arrived broken, how do I get a replacement or return",returns,returns,0.75,False,True
+do you deliver outside the US,shipping,unknown,0.0,True,False
+what's the cost to ship to Canada,shipping,shipping,0.408,False,True
+is next-day delivery a thing here,shipping,order_status,0.537,False,False
+"I returned my item two weeks ago, no refund yet",refund,refund,0.524,False,True
+checking on the status of my money back,refund,order_status,0.408,False,False
+please cancel order 8823 before it ships,cancel_order,cancel_order,1.0,False,True
+can this purchase still be stopped,cancel_order,cancel_order,0.621,False,True
+hello,greeting,greeting,1.0,False,True
+good afternoon!,greeting,greeting,0.577,False,True
+let me talk to someone real please,human_handoff,human_handoff,0.337,True,True
+"this bot isn't helping, transfer me to support staff",human_handoff,human_handoff,0.642,True,True
+do you sell gift cards,unknown,unknown,0.0,True,True
+what's the weather like today,unknown,unknown,0.0,True,True
+can I get a discount code,unknown,unknown,0.0,True,True
